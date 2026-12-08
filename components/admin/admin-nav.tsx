@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 const links = [
   ["/admin", "Overview"],
+  ["/admin/analytics", "Analytics"],
   ["/admin/products", "Products"],
   ["/admin/orders", "Orders"],
   ["/admin/customers", "Customers"],

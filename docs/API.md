@@ -2,7 +2,7 @@
 
 Responses use `{ "success": true, "data": ... }` or `{ "success": false, "error": { "code", "message", "fields?" } }`.
 
-Mutations require a same-origin `Origin` header. Admin routes re-read the user role from the database. Customer routes that take an id check ownership.
+Mutations require a matching `Origin` host or a same-site `Sec-Fetch-Site` header. Requests with neither are rejected. Admin routes re-read the user role from the database (JWT role is refreshed about every 60 seconds). Customer routes that take an id check ownership. Auth, checkout, review, track, and newsletter routes are rate-limited via a shared Postgres sliding window (`RateLimitHit`).
 
 ## Authentication
 

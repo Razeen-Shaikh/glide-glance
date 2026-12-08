@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { discountPercent, paiseToDecimalString, toPaise } from "@/lib/money";
 import { canTransition, customerCanCancel, returnWindowOpen } from "@/lib/order-state";
 import { quoteOrder, shippingPaise } from "@/lib/pricing";
-import { resetRateLimits, rateLimit } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/http";
+import { resetRateLimits, rateLimitSync } from "@/lib/rate-limit";
 import { verifyPaymentSignature, verifyWebhookSignature } from "@/lib/signatures";
 import { ApiError } from "@/lib/api-error";
 
@@ -84,8 +85,42 @@ describe("razorpay signatures", () => {
 describe("rate limit", () => {
   it("blocks after the configured number of calls", () => {
     resetRateLimits();
-    rateLimit("unit", 2, 60_000);
-    rateLimit("unit", 2, 60_000);
-    expect(() => rateLimit("unit", 2, 60_000)).toThrow(ApiError);
+    rateLimitSync("unit", 2, 60_000);
+    rateLimitSync("unit", 2, 60_000);
+    expect(() => rateLimitSync("unit", 2, 60_000)).toThrow(ApiError);
+  });
+});
+
+describe("assertSameOrigin", () => {
+  it("accepts a matching Origin host", () => {
+    const request = new Request("http://localhost:3000/api/cart", {
+      method: "POST",
+      headers: { origin: "http://localhost:3000", host: "localhost:3000" },
+    });
+    expect(() => assertSameOrigin(request)).not.toThrow();
+  });
+
+  it("accepts same-origin Sec-Fetch-Site without Origin", () => {
+    const request = new Request("http://localhost:3000/api/cart", {
+      method: "POST",
+      headers: { host: "localhost:3000", "sec-fetch-site": "same-origin" },
+    });
+    expect(() => assertSameOrigin(request)).not.toThrow();
+  });
+
+  it("rejects missing Origin and Sec-Fetch-Site", () => {
+    const request = new Request("http://localhost:3000/api/cart", {
+      method: "POST",
+      headers: { host: "localhost:3000" },
+    });
+    expect(() => assertSameOrigin(request)).toThrow(ApiError);
+  });
+
+  it("rejects a mismatched Origin", () => {
+    const request = new Request("http://localhost:3000/api/cart", {
+      method: "POST",
+      headers: { origin: "https://evil.example", host: "localhost:3000" },
+    });
+    expect(() => assertSameOrigin(request)).toThrow(ApiError);
   });
 });

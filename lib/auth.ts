@@ -31,7 +31,7 @@ providers.push(
       if (!parsed.success) return null;
       const email = parsed.data.email.toLowerCase();
       try {
-        rateLimit(`login:${email}`, 8, 15 * 60 * 1000);
+        await rateLimit(`login:${email}`, 8, 15 * 60 * 1000);
       } catch {
         return null;
       }
@@ -56,24 +56,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   pages: { signIn: "/login" },
   providers,
-  logger: {
-    error(error) {
-      // Stale cookies after AUTH_SECRET changes are cleared in proxy/session.
-      if (error?.name === "JWTSessionError") return;
-      console.error(`[auth][error] ${error.name}: ${error.message}`);
-    },
-  },
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: Role }).role ?? "CUSTOMER";
+        token.roleCheckedAt = Date.now();
+        return token;
+      }
+
+      const checkedAt = typeof token.roleCheckedAt === "number" ? token.roleCheckedAt : 0;
+      if (token.id && Date.now() - checkedAt > 60_000) {
+        const record = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, isActive: true },
+        });
+        token.roleCheckedAt = Date.now();
+        if (!record?.isActive) {
+          token.id = undefined;
+          token.role = "CUSTOMER";
+        } else {
+          token.role = record.role;
+        }
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id as string;
+        session.user.id = (token.id as string | undefined) ?? "";
         session.user.role = (token.role as Role) ?? "CUSTOMER";
       }
       return session;

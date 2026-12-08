@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ProductRow } from "@/components/store/product-card";
 import { Money, Stars } from "@/components/store/money";
+import { ProductGallery } from "@/components/store/product-gallery";
 import { PurchasePanel } from "@/components/store/purchase-panel";
 import { Remember, RecentlyViewed } from "@/components/store/recently-viewed";
 import { ReviewForm } from "@/components/store/review-form";
@@ -29,22 +29,7 @@ async function Product({ params }: { params: Promise<{ slug: string }> }) {
       <div className="grid gap-14">
         <Remember id={product.id} />
         <div className="grid gap-8 lg:grid-cols-2">
-          <div className="grid gap-3">
-            <div className="relative aspect-[4/5] overflow-hidden bg-muted">
-              {product.images[0] ? (
-                <Image src={product.images[0].url} alt={product.images[0].alt} fill priority className="object-cover" sizes="(min-width: 1024px) 50vw, 100vw" />
-              ) : null}
-            </div>
-            {product.images.length > 1 ? (
-              <div className="grid grid-cols-4 gap-3">
-                {product.images.slice(1).map((image) => (
-                  <div key={image.url} className="relative aspect-square overflow-hidden bg-muted">
-                    <Image src={image.url} alt={image.alt} fill className="object-cover" sizes="20vw" />
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
+          <ProductGallery images={product.images} />
           <div className="grid content-start gap-4">
             <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
               <Link href={`/products?brand=${product.brandSlug}`}>{product.brand}</Link>

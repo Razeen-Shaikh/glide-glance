@@ -6,7 +6,7 @@ import { registerSchema } from "@/validations";
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    rateLimit(`register:${clientIp(request)}`, 5, 15 * 60 * 1000);
+    await rateLimit(`register:${clientIp(request)}`, 5, 15 * 60 * 1000);
     const body = registerSchema.parse(await request.json());
     const user = await registerUser(body);
     return ok(user, 201);

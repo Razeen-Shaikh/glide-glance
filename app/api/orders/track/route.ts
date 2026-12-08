@@ -6,7 +6,7 @@ import { trackOrderSchema } from "@/validations";
 
 export async function GET(request: NextRequest) {
   try {
-    rateLimit(`track:${clientIp(request)}`, 20, 10 * 60 * 1000);
+    await rateLimit(`track:${clientIp(request)}`, 20, 10 * 60 * 1000);
     const parsed = trackOrderSchema.parse({
       orderNumber: request.nextUrl.searchParams.get("orderNumber"),
       email: request.nextUrl.searchParams.get("email"),

@@ -47,7 +47,9 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
         <div className="-mx-4 flex items-end gap-3 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <label className="flex w-44 shrink-0 flex-col gap-1.5 text-sm" htmlFor="q">
             <span className="leading-none font-medium">Search</span>
-            <LiveSearch id="q" className={field} />
+            <Suspense fallback={<input id="q" name="q" className={field} disabled aria-label="Search" />}>
+              <LiveSearch id="q" className={field} />
+            </Suspense>
           </label>
           <label className="flex w-40 shrink-0 flex-col gap-1.5 text-sm" htmlFor="category">
             <span className="leading-none font-medium">Category</span>

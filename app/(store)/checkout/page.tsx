@@ -6,12 +6,9 @@ import { toast } from "sonner";
 import { Quote } from "@/app/(store)/cart/page";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { openRazorpayCheckout } from "@/features/checkout/razorpay";
+import { useCart } from "@/hooks/use-cart";
 import { api } from "@/lib/api-client";
-
-type CartView = {
-  items: { id: string }[];
-  quote: { subtotal: string; discount: string; shipping: string; tax: string; grand: string; couponMessage: string | null };
-};
 
 type Address = {
   id: string;
@@ -25,23 +22,20 @@ type Address = {
   isDefault: boolean;
 };
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-  }
-}
-
 export default function CheckoutPage() {
   const router = useRouter();
-  const [cart, setCart] = useState<CartView | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [delivery, setDelivery] = useState<"STANDARD" | "EXPRESS">("STANDARD");
   const [pending, setPending] = useState(false);
+  const { data: cart, error: cartError } = useCart(delivery);
 
   useEffect(() => {
-    void api<CartView>(`/api/cart?delivery=${delivery}`).then(setCart).catch((error) => toast.error(error.message));
+    if (cartError) toast.error(cartError.message);
+  }, [cartError]);
+
+  useEffect(() => {
     void api<Address[]>("/api/account/addresses").then(setAddresses).catch(() => setAddresses([]));
-  }, [delivery]);
+  }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,40 +76,20 @@ export default function CheckoutPage() {
         router.push(`/checkout/confirmation/${order.orderNumber}`);
         return;
       }
-      await openRazorpay(order);
+      const email = String(data.get("email") || "");
+      await openRazorpayCheckout(order, {
+        email,
+        onVerified: () => {
+          router.refresh();
+          router.push(`/checkout/confirmation/${order.orderNumber}`);
+        },
+        onError: (message) => toast.error(message),
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Checkout failed.");
     } finally {
       setPending(false);
     }
-  }
-
-  async function openRazorpay(order: { orderNumber: string; razorpayOrderId: string | null; razorpayKeyId: string | null; amountPaise: number }) {
-    if (!order.razorpayOrderId || !order.razorpayKeyId) {
-      toast.error("Online payment is not configured.");
-      return;
-    }
-    await loadRazorpay();
-    const email = (document.getElementById("email") as HTMLInputElement | null)?.value;
-    const checkout = new window.Razorpay!({
-      key: order.razorpayKeyId,
-      amount: order.amountPaise,
-      currency: "INR",
-      order_id: order.razorpayOrderId,
-      name: "Glide Glance",
-      description: order.orderNumber,
-      prefill: { email },
-      handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-        try {
-          await api("/api/payments/verify", { method: "POST", body: JSON.stringify(response) });
-          router.refresh();
-          router.push(`/checkout/confirmation/${order.orderNumber}`);
-        } catch (error) {
-          toast.error(error instanceof Error ? error.message : "Payment could not be verified.");
-        }
-      },
-    });
-    checkout.open();
   }
 
   const saved = addresses.find((address) => address.isDefault) ?? addresses[0];
@@ -195,15 +169,4 @@ export default function CheckoutPage() {
       </aside>
     </form>
   );
-}
-
-function loadRazorpay() {
-  if (window.Razorpay) return Promise.resolve();
-  return new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Razorpay checkout failed to load."));
-    document.body.appendChild(script);
-  });
 }

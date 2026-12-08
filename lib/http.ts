@@ -35,18 +35,30 @@ export function handle(error: unknown) {
 }
 
 export function assertSameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin) return;
   const host = request.headers.get("host");
-  let originHost = "";
-  try {
-    originHost = new URL(origin).host;
-  } catch {
-    throw new ApiError(403, "FORBIDDEN", "Cross-origin request rejected.");
+  const origin = request.headers.get("origin");
+  const secFetchSite = request.headers.get("sec-fetch-site");
+
+  if (origin) {
+    let originHost = "";
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      throw new ApiError(403, "FORBIDDEN", "Cross-origin request rejected.");
+    }
+    if (!host || originHost !== host) {
+      throw new ApiError(403, "FORBIDDEN", "Cross-origin request rejected.");
+    }
+    return;
   }
-  if (!host || originHost !== host) {
-    throw new ApiError(403, "FORBIDDEN", "Cross-origin request rejected.");
+
+  // Modern browsers send Origin on fetch/XHR. Allow same-site navigations that
+  // only provide Sec-Fetch-Site. Reject bare cross-site or opaque clients.
+  if (secFetchSite === "same-origin" || secFetchSite === "same-site") {
+    return;
   }
+
+  throw new ApiError(403, "FORBIDDEN", "Cross-origin request rejected.");
 }
 
 export function clientIp(request: Request): string {

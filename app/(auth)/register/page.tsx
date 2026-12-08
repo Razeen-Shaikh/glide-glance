@@ -46,7 +46,9 @@ export default function RegisterPage() {
   return (
     <main className="mx-auto grid min-h-screen max-w-md content-center gap-6 px-4">
       <div>
-        <p className="font-display text-sm font-semibold tracking-tight text-primary">Glide Glance</p>
+        <p className="font-display text-sm font-bold tracking-tight">
+          <span className="brand-mark">Glide Glance</span>
+        </p>
         <h1 className="font-display text-4xl font-semibold tracking-tight">Create an account</h1>
       </div>
       <form onSubmit={onSubmit} className="grid gap-3">

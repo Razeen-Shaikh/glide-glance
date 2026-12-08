@@ -82,6 +82,20 @@ With `RESEND_API_KEY` and `EMAIL_FROM`, order and password emails are sent throu
 
 Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`. Set `NEXT_PUBLIC_GOOGLE_ENABLED=true` to show the Google button. The redirect URI is `http://localhost:3000/api/auth/callback/google`.
 
+## Rate limiting
+
+Mutation and auth endpoints use a Postgres-backed sliding window (`RateLimitHit`) so limits are shared across Node instances. Set `RATE_LIMIT_STORE=memory` only for isolated local unit tests.
+
+## Stock reservation cron
+
+Unpaid Razorpay orders reserve inventory for 30 minutes. In production, schedule:
+
+```bash
+curl -X POST https://your-domain/api/cron/release-reservations -H "Authorization: Bearer $CRON_SECRET"
+```
+
+Run this at least every 10–15 minutes. Without it, unpaid reservations can leave stock locked until the job runs.
+
 ## Tests
 
 ```bash

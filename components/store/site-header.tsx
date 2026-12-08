@@ -12,25 +12,25 @@ import { LiveSearch } from "@/components/store/live-search";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/75 backdrop-blur-xl">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="mx-auto flex h-[4.25rem] max-w-6xl items-center gap-5 px-4">
+      <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center gap-5 px-4">
         <MobileNavSlot />
-        <Link href="/" className="font-display text-xl font-semibold tracking-tight">
-          Glide Glance
+        <Link href="/" className="font-display text-xl font-bold tracking-tight md:text-2xl">
+          <span className="brand-mark">Glide Glance</span>
         </Link>
         <div className="hidden min-w-0 flex-1 md:block">
           <label htmlFor="search" className="sr-only">
             Search products
           </label>
-          <Suspense fallback={<div className="h-10 rounded-md border border-input bg-card/80" />}>
+          <Suspense fallback={<div className="h-10 rounded-sm border border-input bg-card/90" />}>
             <LiveSearch
               id="search"
               placeholder="Search linen, lamps, leather…"
               aria-label="Search products"
-              className="h-10 w-full rounded-md border border-input bg-card/80 px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-full rounded-sm border border-input bg-card/90 px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
             />
           </Suspense>
         </div>

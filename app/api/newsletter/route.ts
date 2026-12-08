@@ -6,7 +6,7 @@ import { newsletterSchema } from "@/validations";
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    rateLimit(`news:${clientIp(request)}`, 8, 60 * 60 * 1000);
+    await rateLimit(`news:${clientIp(request)}`, 8, 60 * 60 * 1000);
     const body = newsletterSchema.parse(await request.json());
     return ok(await subscribeNewsletter(body.email));
   } catch (error) {

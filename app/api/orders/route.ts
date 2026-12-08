@@ -19,7 +19,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    rateLimit(`checkout:${clientIp(request)}`, 8, 10 * 60 * 1000);
+    await rateLimit(`checkout:${clientIp(request)}`, 8, 10 * 60 * 1000);
     const actor = await getActor();
     const body = checkoutSchema.parse(await request.json());
     const order = await placeOrder(actor, body);

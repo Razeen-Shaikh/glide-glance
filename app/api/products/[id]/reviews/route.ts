@@ -25,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     assertSameOrigin(request);
     const user = await requireUser();
-    rateLimit(`review:${user.id}`, 10, 60 * 60 * 1000);
+    await rateLimit(`review:${user.id}`, 10, 60 * 60 * 1000);
     const { id } = await context.params;
     const review = await createReview(await productId(id), user.id, await request.json());
     return ok(
